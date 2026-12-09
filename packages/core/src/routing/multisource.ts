@@ -1,11 +1,11 @@
-import type { Endpoint, Graph, SearchResult } from './contracts.ts'
-import { Heap } from './engine.ts'
+import type { Endpoint, Graph, SearchControl, SearchResult } from './contracts.ts'
+import { Heap, SHOULD_STOP_EVERY } from './engine.ts'
 import { EventTrace } from './trace.ts'
 
 // Two high bits identify the settled source. Kind remains in the two low bits.
 export const SOURCE_SHIFT = 30
 export const SOURCE_ID_MASK = 0x3fffffff
-export function multisource(graph: Graph, sources: [Endpoint, Endpoint, Endpoint], snapMs = 0): SearchResult {
+export function multisource(graph: Graph, sources: [Endpoint, Endpoint, Endpoint], snapMs = 0, control: SearchControl = {}): SearchResult {
   const begun = performance.now(), n = graph.xy.length / 2, e = graph.from.length
   if (n >= 2 ** 28 || graph.arcTo.length >= 2 ** 28) throw new Error('Graph IDs exceed the three-source trace format')
   if (new Set(sources.map(source => source.node)).size !== 3) throw new Error('Three distinct road sources are required')
@@ -14,13 +14,15 @@ export function multisource(graph: Graph, sources: [Endpoint, Endpoint, Endpoint
   const edgeTimes = new Uint32Array(textureWidth * textureHeight * 2), edgeSources = new Uint8Array(textureWidth * textureHeight)
   const events = new EventTrace(n + 2 * graph.arcTo.length), checkpointStride = 4096, checkpoints = [0, 0, 0]
   let used = 0, exploredNodes = 0, examinedArcs = 0, improvements = 0, uniqueEdges = 0, maximumCm = 0
-  const sourceNodes = [0, 0, 0]
+  const sourceNodes = [0, 0, 0], shouldStop = control.shouldStop
+  let stopped = false
   function record(kind: number, id: number, source: number) {
     events.set(used++, (id * 4 + kind) | (source << SOURCE_SHIFT))
     if (used % checkpointStride === 0) checkpoints.push(exploredNodes, examinedArcs, improvements)
   }
   sources.forEach((source, i) => { distance[source.node] = 0; owner[source.node] = i; heap.push(source.node, 0) })
   while (Number.isFinite(heap.minimum(settled))) {
+    if (shouldStop && exploredNodes > 0 && exploredNodes % SHOULD_STOP_EVERY === 0 && shouldStop()) { stopped = true; break }
     const u = heap.pop(), source = owner[u]; settled[u] = 1
     exploredNodes++; sourceNodes[source]++; maximumCm = Math.max(maximumCm, distance[u]); record(0, u, source)
     for (let a = graph.offsets[u]; a < graph.offsets[u + 1]; a++) {
@@ -46,5 +48,6 @@ export function multisource(graph: Graph, sources: [Endpoint, Endpoint, Endpoint
     routeNodes: new Uint32Array(), routeEdges: new Uint32Array(), routeReversed: new Uint8Array(), routeLengths: new Uint32Array(),
     trace: events.finish(used), checkpoints: Uint32Array.from(checkpoints), checkpointStride,
     edgeTimes, edgeSources, textureWidth, textureHeight, exploredNodes, examinedArcs, improvements, uniqueEdges, maxQueue: heap.maximum,
+    ...(stopped ? { stopped: true as const } : {}),
   }
 }

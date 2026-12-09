@@ -68,6 +68,15 @@ export interface HeuristicRecord {
 
 export interface ProximityHeuristicRecord { version: 'great-circle-proximity/1'; preparationMs: number; startEstimateCm: number }
 
+/** Optional controls for a search that a caller may need to abandon, such as one a newer request has overtaken. */
+export interface SearchControl {
+  /**
+   * Asked once every `SHOULD_STOP_EVERY` settled nodes (engine.ts). When it returns true the search ends at once:
+   * its result carries `stopped: true`, the trace and counts so far, and no route.
+   */
+  shouldStop?: () => boolean
+}
+
 export interface SearchResult {
   dataset?: { identity: string; compiler: string; profile: string; sourceSha256: string; sourceTimestamp: string }
   algorithm: 'dijkstra/1' | 'bidirectional-dijkstra/1' | 'astar/1' | 'weighted-astar/1' | 'alt/1' | 'bidirectional-astar/1' | 'multisource-dijkstra/1' | 'greedy-best-first/1' | 'depth-first/1' | 'breadth-first/1' | 'bidirectional-breadth-first/1' | 'time-dijkstra/1' | 'spanning-tree/1'
@@ -126,6 +135,8 @@ export interface SearchResult {
   improvements: number
   uniqueEdges: number
   maxQueue: number
+  /** The caller's `shouldStop` ended the search early; the trace is partial and there is no route. */
+  stopped?: true
 }
 
 export type Request = { type: 'load'; manifestUrl: string; expectedIdentity?: string; topologyOnly?: boolean; compactDrawing?: boolean; releaseAfterSearch?: boolean } | { type: 'search'; requestId: number; start: Point; goal: Point; algorithm: SearchAlgorithm; objective?: 'distance' | 'time'; sources?: [Point, Point, Point] }
