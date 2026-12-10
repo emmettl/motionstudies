@@ -66,6 +66,9 @@ export class Heap {
   }
 }
 
+/** A search with a `shouldStop` control asks it once per this many settled nodes. */
+export const SHOULD_STOP_EVERY = 256
+
 export function dijkstra(graph: Graph, start: Endpoint, goal: Endpoint, snapMs = 0): SearchResult {
   return singleFrontSearch(graph, start, goal, snapMs)
 }

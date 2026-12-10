@@ -1,8 +1,8 @@
-import type { Endpoint, Graph, Meeting, SearchResult } from './contracts.ts'
+import type { Endpoint, Graph, Meeting, SearchControl, SearchResult } from './contracts.ts'
 import { releaseBuffers } from './release-buffers.ts'
 import { EventTrace } from './trace.ts'
 import { prepareHeuristic } from './astar.ts'
-import { Heap } from './engine.ts'
+import { Heap, SHOULD_STOP_EVERY } from './engine.ts'
 
 // Bit 31 records the front; the remaining bits retain the original graph ID.
 export const BACKWARD = 0x80000000
@@ -49,7 +49,7 @@ class BreadthQueue {
   minimum(_settled: Uint8Array) { return this.size ? this.scores[this.head] : Infinity }
 }
 
-export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoint, goal: Endpoint, snapMs = 0, guided = false, breadth = false): SearchResult {
+export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoint, goal: Endpoint, snapMs = 0, guided = false, breadth = false, control: SearchControl = {}): SearchResult {
   const balanced = guided ? prepareBalancedHeuristic(graph, reverse, start.node, goal.node) : undefined
   const potential = balanced?.potential, divisor = balanced?.divisor ?? 1
   const begun = performance.now(), n = graph.xy.length / 2, e = graph.from.length
@@ -63,7 +63,8 @@ export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoi
   const checkpointStride = 4096, checkpoints: number[] = [0, 0, 0]
   let used = 0, exploredNodes = 0, examinedArcs = 0, improvements = 0, uniqueEdges = 0, maxQueue = 2
   let best = start.node === goal.node ? 0 : Infinity, join = start.node === goal.node ? start.node : -1
-  let meeting: Meeting | undefined, previousSide = 1
+  let meeting: Meeting | undefined, previousSide = 1, stopped = false
+  const shouldStop = control.shouldStop
   function record(side: number, kind: number, id: number) {
     events.set(used++, (id * 4 + kind) | (side ? BACKWARD : 0))
     if (used % checkpointStride === 0) checkpoints.push(exploredNodes, examinedArcs, improvements)
@@ -87,6 +88,7 @@ export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoi
     const forward = heap[0].minimum(settled[0]), backward = heap[1].minimum(settled[1])
     // First contact is only an upper bound. Both queue minima certify optimality.
     if (forward + backward >= best + shift || !Number.isFinite(forward) || !Number.isFinite(backward)) break
+    if (shouldStop && exploredNodes > 0 && exploredNodes % SHOULD_STOP_EVERY === 0 && shouldStop()) { stopped = true; break }
     const side = forward === backward ? 1 - previousSide : forward < backward ? 0 : 1
     previousSide = side
     const u = heap[side].pop(); settled[side][u] = 1; exploredNodes++; record(side, 0, u); connect(u)
@@ -106,6 +108,8 @@ export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoi
     }
   }
   const searchMs = performance.now() - begun, routeNodes: number[] = [], routeEdges: number[] = []
+  // A stopped search's best connection is not certified, so it reports none.
+  if (stopped) { best = Infinity; join = -1 }
   if (join !== -1) {
     let u = join
     while (u !== -1) {
@@ -135,5 +139,6 @@ export function bidirectional(graph: Graph, reverse: ReverseGraph, start: Endpoi
     trace: events.finish(used), checkpoints: Uint32Array.from(checkpoints), checkpointStride,
     edgeTimes: times[0], backwardTimes: times[1], meeting, textureWidth, textureHeight,
     exploredNodes, examinedArcs, improvements, uniqueEdges, maxQueue,
+    ...(stopped ? { stopped: true as const } : {}),
   }
 }
