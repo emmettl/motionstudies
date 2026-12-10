@@ -131,7 +131,7 @@
   },
   "dependencies": {
     "@motionstudies/core": "1.3.0",
-    "fast-xml-parser": "5.12.0",
+    "fast-xml-parser": "5.12.1",
     "oxc-parser": "0.158.0"
   },
   "peerDependencies": {
