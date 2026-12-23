@@ -4,7 +4,7 @@ The four shared packages are MIT-licensed. The first coordinated release is `0.1
 
 ## Stable runtime 1.3.1
 
-Prepared on 23 December 2026; not yet published. The patch updates `fast-xml-parser` in `@motionstudies/data` from 5.12.0 to 5.12.1, which fixes a denial-of-service flaw in its XML validator ([GHSA-7cfw-w2rf-f3jc](https://github.com/advisories/GHSA-7cfw-w2rf-f3jc)). Core, three and web change only their version. The dependency was updated on `main` after 1.3.0 was published, so the data package's bytes no longer matched the registry's 1.3.0 and the release check failed until this bump.
+Published on 24 December 2026 (Swiss time) from `d1996ab` through [trusted run 51456226419](https://github.com/emmettl/motionstudies/actions/runs/51456226419). All four `latest` tags resolve to 1.3.1. The patch updates `fast-xml-parser` in `@motionstudies/data` from 5.12.0 to 5.12.1, which fixes a denial-of-service flaw in its XML validator ([GHSA-7cfw-w2rf-f3jc](https://github.com/advisories/GHSA-7cfw-w2rf-f3jc)). Core, three and web change only their version. The dependency was updated on `main` after 1.3.0 was published, so the data package's bytes no longer matched the registry's 1.3.0 and the release check failed until this bump. Tooling 1.2.1 pins the 1.3.1 runtime.
 
 ## Stable runtime 1.3.0
 
