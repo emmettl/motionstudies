@@ -1,0 +1,21 @@
+name: Watch
+# One issue while a job stays red or silent: docs/WATCH.md
+on:
+  schedule:
+    - cron: '11 7 * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+  issues: write
+concurrency:
+  group: watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/watch

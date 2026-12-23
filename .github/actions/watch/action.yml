@@ -1,0 +1,18 @@
+name: Watch this repository
+description: Keeps one issue open while a workflow stays red or silent, or a key is missing, invalid or about to expire.
+inputs:
+  github-token:
+    description: Needs actions write, contents read and issues write.
+    default: ${{ github.token }}
+  present:
+    description: One NAME=true or NAME=false line per key the repository needs. Pass secrets.X != '', never the value.
+    default: ''
+  cloudflare-token:
+    description: The Cloudflare API token to verify with Cloudflare. Leave out where there is none.
+    default: ''
+  cloudflare-account:
+    description: Account that owns account-scoped tokens.
+    default: 8cac82a07417990e553f88793670f361
+runs:
+  using: node24
+  main: main.mjs
