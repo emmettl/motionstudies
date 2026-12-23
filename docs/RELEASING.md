@@ -2,6 +2,10 @@
 
 The four shared packages are MIT-licensed. The first coordinated release is `0.1.0-alpha.0`, published under the npm `next` tag. Stable versions use `latest`. All four packages share a version; internal dependencies pin that exact version. Source workspaces stay private. Only an explicit release build produces publishable compiled distributions.
 
+## Stable runtime 1.3.1
+
+Prepared on 23 December 2026; not yet published. The patch updates `fast-xml-parser` in `@motionstudies/data` from 5.12.0 to 5.12.1, which fixes a denial-of-service flaw in its XML validator ([GHSA-7cfw-w2rf-f3jc](https://github.com/advisories/GHSA-7cfw-w2rf-f3jc)). Core, three and web change only their version. The dependency was updated on `main` after 1.3.0 was published, so the data package's bytes no longer matched the registry's 1.3.0 and the release check failed until this bump.
+
 ## Stable runtime 1.3.0
 
 Published on 10 December 2026 from `6b77a54` through [trusted run 48460126803](https://github.com/emmettl/motionstudies/actions/runs/48460126803), after a green [dry run](https://github.com/emmettl/motionstudies/actions/runs/48454463948) of the same commit. All four `latest` tags resolve to 1.3.0. The minor release gives `bidirectional()` and `multisource()` in `@motionstudies/core/routing` an optional `{ shouldStop }` control (`SearchControl`), asked once every `SHOULD_STOP_EVERY` (256) settled nodes; a stopped search returns `stopped: true` with its partial trace and no route ([PR 74](https://github.com/emmettl/motionstudies/pull/74)). Rowdies' Pfad uses it to drop searches a newer journey has overtaken. Tooling keeps its 1.2.0 runtime pins.
